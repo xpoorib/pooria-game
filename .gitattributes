@@ -1,0 +1,7 @@
+* text=auto eol=lf
+third_party/** -text linguist-vendored
+*.png binary
+*.wav binary
+*.ogg binary
+*.ttf binary
+*.glb binary
