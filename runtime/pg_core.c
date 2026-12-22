@@ -135,7 +135,7 @@ const NativeEntry *por_core_native_find(const char *name);
 
 static const NativeEntry *const tables[] = {
     pg_core_natives, pg_game_natives, pg_input_natives,
-    pg_draw_natives, pg_text_natives, pg_audio_natives, NULL};
+    pg_draw_natives, pg_text_natives, pg_audio_natives, pg_physics_natives, NULL};
 
 const NativeEntry *native_find(const char *name) {
   for (int t = 0; tables[t]; t++)

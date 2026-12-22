@@ -114,6 +114,15 @@ if(PG_PLATFORM STREQUAL "DESKTOP_GLFW" AND PG_GRAPHICS MATCHES "^ES")
   target_link_libraries(raylib PUBLIC GLESv2)
 endif()
 
+# ---- Box2D ---------------------------------------------------------------------------
+file(GLOB BOX2D_SRC CONFIGURE_DEPENDS "${TP}/box2d/src/*.c")
+add_library(box2d STATIC ${BOX2D_SRC})
+target_include_directories(box2d SYSTEM PUBLIC "${TP}/box2d/include")
+target_compile_options(box2d PRIVATE -w)
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN AND NOT ANDROID)
+  target_link_libraries(box2d PUBLIC pthread)
+endif()
+
 # ---- the game runtime ----------------------------------------------------------------
 add_custom_command(
   OUTPUT "${GEN}/default_font.c"
@@ -128,7 +137,7 @@ target_compile_options(pg_runtime PRIVATE -Wall -Wextra -Wno-unused-parameter -W
 if(PG_WERROR)
   target_compile_options(pg_runtime PRIVATE -Werror)
 endif()
-target_link_libraries(pg_runtime PUBLIC pooria raylib)
+target_link_libraries(pg_runtime PUBLIC pooria raylib box2d)
 
 # ---- the pooria-game tool ---------------------------------------------------------------
 add_executable(pooria-game cli/main.c)

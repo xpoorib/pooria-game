@@ -34,3 +34,10 @@ native text_line_height(size as Num) as Num.
 native clip(x as Num, y as Num, width as Num, height as Num) as Void.
 native clip_end() as Void.
 native blend(mode as Text) as Void.
+native text_visual(text as Text) as Text.
+
+# The text in the order it is drawn (contextual Arabic forms, right-to-left
+# ordering). Mainly for tests and debugging.
+function visual(text as Text) as Text
+  return text_visual(text).
+end

@@ -1,0 +1,12 @@
+{
+  "name": "physics",
+  "version": "1.0.0",
+  "description": "A Box2D sandbox: click or tap to drop boxes and balls",
+  "license": "MIT",
+  "main": "main.por",
+  "game": {
+    "title": "Physics sandbox",
+    "id": "org.pooriagame.physics",
+    "orientation": "landscape"
+  }
+}

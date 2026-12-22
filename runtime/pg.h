@@ -77,7 +77,7 @@ void pg_pool_clear(PgPool *p);
 
 /* ---- registry ----------------------------------------------------------- */
 extern const NativeEntry pg_core_natives[], pg_game_natives[], pg_input_natives[],
-    pg_draw_natives[], pg_text_natives[], pg_audio_natives[];
+    pg_draw_natives[], pg_text_natives[], pg_audio_natives[], pg_physics_natives[];
 
 /* ---- files -------------------------------------------------------------- */
 /* Assets come from the game pack of an exported game, or from the project
@@ -132,6 +132,7 @@ void pg_draw_frame_end(void);
 void pg_draw_shutdown(void);
 void pg_text_shutdown(void);
 void pg_audio_shutdown(void);
+void pg_physics_shutdown(void);
 void pg_game_shutdown(void);
 
 double pg_random(void); /* uniform in [0, 1) */

@@ -53,11 +53,14 @@ jobs:
       - name: Pong runs (Mesa software rendering)
         run: |
           mkdir run && cp build/pooria-game.exe /ucrt64/bin/opengl32.dll run/
+          for dll in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
+            if [ -f "/ucrt64/bin/$dll" ]; then cp "/ucrt64/bin/$dll" run/; fi
+          done
           tools/ci.sh pong run/pooria-game.exe run examples/pong/main.por
         env: { POORIA_GAME_FRAMES: "120" }
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build

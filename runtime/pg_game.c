@@ -158,6 +158,7 @@ PG_FN(game_open) {
 }
 
 void pg_game_shutdown(void) {
+  pg_physics_shutdown();
   if (!G.open) return;
   if (G.in_frame) { G.in_frame = false; EndDrawing(); }
   pg_audio_shutdown();
