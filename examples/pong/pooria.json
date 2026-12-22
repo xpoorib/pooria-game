@@ -1,0 +1,12 @@
+{
+  "name": "pong",
+  "version": "1.0.0",
+  "description": "Pong for one or two players",
+  "license": "MIT",
+  "main": "main.por",
+  "game": {
+    "title": "Pong",
+    "id": "org.pooriagame.pong",
+    "orientation": "landscape"
+  }
+}

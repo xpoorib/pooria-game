@@ -1,0 +1,10 @@
+/build*/
+/dist/
+*.pbc
+.pooria/
+__pycache__/
+/examples/*/build/
+local.properties
+*.keystore
+*.jks
+keystore.properties
