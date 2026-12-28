@@ -53,8 +53,8 @@ file(MAKE_DIRECTORY "${GEN}")
 # ---- the POORIA language (unmodified upstream sources) ---------------------------
 set(POR "${TP}/pooria-language")
 file(GLOB POR_SRC CONFIGURE_DEPENDS "${POR}/src/*.c")
-file(GLOB POR_LIB CONFIGURE_DEPENDS "${POR}/lib/*.por")
-file(GLOB PG_MODULES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*.por")
+file(GLOB POR_LIB CONFIGURE_DEPENDS "${POR}/lib/*.pooria")
+file(GLOB PG_MODULES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*.pooria")
 
 # The game modules are embedded next to the standard library, with upstream's own
 # tool, so that `use Game.` works everywhere without files or paths.

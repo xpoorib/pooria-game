@@ -449,7 +449,7 @@ PG_FN(blend) {
 }
 
 /* ---- sprites --------------------------------------------------------------------- */
-/* Field order of the Sprite record in modules/Sprite.por. */
+/* Field order of the Sprite record in modules/Sprite.pooria. */
 enum { SP_TEXTURE, SP_X, SP_Y, SP_ROTATION, SP_SCALE_X, SP_SCALE_Y, SP_ORIGIN_X, SP_ORIGIN_Y,
        SP_SX, SP_SY, SP_SW, SP_SH, SP_FLIP_X, SP_FLIP_Y, SP_TINT, SP_LAYER, SP_VISIBLE, SP_FIELDS };
 

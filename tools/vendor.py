@@ -20,7 +20,7 @@ DEPS = {
         "version": "0.1.0",
         "commit": "b52ee819d0db11346a1edef8ec707cb721896152",
         "license": "No root LICENSE file upstream (same owner as this repository) - see THIRD_PARTY_NOTICES.md",
-        "keep": ["src/*.c", "src/*.h", "lib/*.por", "tools/embed.py"],
+        "keep": ["src/*.c", "src/*.h", "lib/*.pooria", "tools/embed.py"],
         "drop": ["src/stdlib_gen.c"],
     },
     "raylib": {

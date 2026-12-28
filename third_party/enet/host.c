@@ -88,7 +88,7 @@ enet_host_create (const ENetAddress * address, size_t peerCount, size_t channelL
     host -> bufferCount = 0;
     host -> checksum = NULL;
     host -> receivedAddress.host = ENET_HOST_ANY;
-    host -> receivedAddress.port = 0;
+    host -> receivedAddress.pooriat = 0;
     host -> receivedData = NULL;
     host -> receivedDataLength = 0;
      

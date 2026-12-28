@@ -2,7 +2,7 @@
 
 `pooria-game` is a small 2D game framework for the [POORIA](https://github.com/xpoorib/pooria-language) language. It combines the POORIA language runtime with a native game layer built on **raylib** for windowing/rendering/audio and **Box2D** for 2D physics.
 
-Games are written (and run) directly from `.por` files — no project scaffolding is required for small games, and the framework modules are embedded into the `pooria-game` executable so `use Game.`, `use Physics.`, `use UI.` and so on work anywhere.
+Games are written (and run) directly from `.pooria` files — no project scaffolding is required for small games, and the framework modules are embedded into the `pooria-game` executable so `use Game.`, `use Physics.`, `use UI.` and so on work anywhere.
 
 Current version: see [`VERSION`](VERSION).
 
@@ -47,8 +47,8 @@ This produces `build/pooria-game` (`build/pooria-game.exe` on Windows).
 ### Run the examples
 
 ```sh
-./build/pooria-game run examples/pong/main.por
-./build/pooria-game run examples/physics/main.por
+./build/pooria-game run examples/pong/main.pooria
+./build/pooria-game run examples/physics/main.pooria
 ```
 
 - **Pong** — 1 or 2 players. Left paddle: `W`/`S`, left stick or touch on the left half. Right paddle: `↑`/`↓`, a second gamepad, or touch on the right half. Press `1` or `2` to start.
@@ -56,7 +56,7 @@ This produces `build/pooria-game` (`build/pooria-game.exe` on Windows).
 
 ## Writing a game
 
-Create a `.por` file, import the modules you need, open a window, then hand `update`/`draw` callbacks to `Game.run`:
+Create a `.pooria` file, import the modules you need, open a window, then hand `update`/`draw` callbacks to `Game.run`:
 
 ```pooria
 use Game.
@@ -89,7 +89,7 @@ Game.run(update, draw).
 Run it with:
 
 ```sh
-./build/pooria-game run hello.por
+./build/pooria-game run hello.pooria
 ```
 
 POORIA syntax notes: statements end with `.`, assignment uses `let`/`set`, functions look like `function f(a as Num) as Void ... end`, and records are declared with `type Name { field as Type }` and built with `Name { field: value }`. See the examples in [`examples/`](examples/) for complete programs.
@@ -160,7 +160,7 @@ Framework modules live in [`modules/`](modules/) and are embedded into the execu
 | `Random` | Seeded numbers, choices and shuffling |
 | `Log` | Developer logging to the terminal |
 
-Asset paths are resolved relative to the folder of the entry `.por` file passed to `run` (for example `Textures/hero.png` next to your `main.por`), which is also how exported game packs address their files.
+Asset paths are resolved relative to the folder of the entry `.pooria` file passed to `run` (for example `Textures/hero.png` next to your `main.pooria`), which is also how exported game packs address their files.
 
 ## Examples
 
@@ -176,9 +176,9 @@ Each example has a `pooria.json` manifest (name, main file and game metadata).
 Three self-contained suites live in [`tests/`](tests/):
 
 ```sh
-./build/pooria-game run tests/physics_test.por
-./build/pooria-game run tests/modules_test.por
-./build/pooria-game run tests/runtime_test.por
+./build/pooria-game run tests/physics_test.pooria
+./build/pooria-game run tests/modules_test.pooria
+./build/pooria-game run tests/runtime_test.pooria
 ```
 
 Each prints `<name> ok` on success and raises an assertion error otherwise. For CI/headless rendering you can configure the null-window EGL build:
