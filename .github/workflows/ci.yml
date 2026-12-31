@@ -80,12 +80,23 @@ jobs:
           glapi=$(find /ucrt64 -name libglapi.dll 2>/dev/null | head -n 1)
           if [ -n "$glapi" ]; then cp "$glapi" run/; fi
           ls run/
-          rc=0
-          ./run/pooria-game.exe run examples/pong/main.pooria > pong.log 2>&1 || rc=$?
-          echo "pong exit: $rc"; tail -n 15 pong.log
-          if [ "$rc" -ne 0 ]; then
-            echo "::error title=pong failed (exit $rc)::dll=${dll:-missing} glapi=${glapi:-missing}; run/: $(ls run | tr '\n' ' '); last output: $(tail -n 3 pong.log | tr '\n' '|')"
-            exit "$rc"
+          echo "opengl32.dll: ${dll:-missing} glapi=${glapi:-missing}"
+          rc1=0
+          ./run/pooria-game.exe run examples/pong/main.pooria > pong-mesa.log 2>&1 || rc1=$?
+          echo "mesa pong exit: $rc1"; tail -n 5 pong-mesa.log
+          rc2=0
+          if [ "$rc1" -ne 0 ]; then
+            # Fall back to the system OpenGL driver and report which one worked.
+            mv run/opengl32.dll run/opengl32.dll.bak
+            ./run/pooria-game.exe run examples/pong/main.pooria > pong-sys.log 2>&1 || rc2=$?
+            echo "system pong exit: $rc2"; tail -n 5 pong-sys.log
+          fi
+          if [ "$rc1" -ne 0 ] && [ "$rc2" -ne 0 ]; then
+            echo "::error title=pong failed (mesa $rc1, system $rc2)::dll=${dll:-missing} glapi=${glapi:-missing}; mesa tail: $(tail -n 3 pong-mesa.log | tr '\n' '|') ;; system tail: $(tail -n 3 pong-sys.log 2>/dev/null | tr '\n' '|')"
+            exit 1
+          fi
+          if [ "$rc1" -ne 0 ]; then
+            echo "::warning title=pong used system GL::the Mesa run exited $rc1; the system opengl32.dll run succeeded"
           fi
         env: { POORIA_GAME_FRAMES: "120" }
 
