@@ -136,5 +136,6 @@ void pg_physics_shutdown(void);
 void pg_game_shutdown(void);
 
 double pg_random(void); /* uniform in [0, 1) */
+const char *pg_platform_name(void); /* "windows", "linux", "macos", "android" or "web" */
 
 #endif

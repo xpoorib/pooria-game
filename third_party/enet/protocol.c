@@ -320,7 +320,7 @@ enet_protocol_handle_connect (ENetHost * host, ENetProtocolHeader * header, ENet
         if (currentPeer -> state != ENET_PEER_STATE_CONNECTING &&
             currentPeer -> address.host == host -> receivedAddress.host)
         {
-            if (currentPeer -> address.pooriat == host -> receivedAddress.pooriat &&
+            if (currentPeer -> address.port == host -> receivedAddress.port &&
                 currentPeer -> connectID == command -> connect.connectID)
               return NULL;
 
@@ -1044,7 +1044,7 @@ enet_protocol_handle_incoming_commands (ENetHost * host, ENetEvent * event)
        if (peer -> state == ENET_PEER_STATE_DISCONNECTED ||
            peer -> state == ENET_PEER_STATE_ZOMBIE ||
            ((host -> receivedAddress.host != peer -> address.host ||
-             host -> receivedAddress.pooriat != peer -> address.pooriat) &&
+             host -> receivedAddress.port != peer -> address.port) &&
              peer -> address.host != ENET_HOST_BROADCAST) ||
            (peer -> outgoingPeerID < ENET_PROTOCOL_MAXIMUM_PEER_ID &&
             sessionID != peer -> incomingSessionID))
@@ -1091,7 +1091,7 @@ enet_protocol_handle_incoming_commands (ENetHost * host, ENetEvent * event)
     if (peer != NULL)
     {
        peer -> address.host = host -> receivedAddress.host;
-       peer -> address.pooriat = host -> receivedAddress.pooriat;
+       peer -> address.port = host -> receivedAddress.port;
        peer -> incomingDataTotal += host -> receivedDataLength;
     }
     

@@ -96,9 +96,16 @@ function running() as Bool
   end
   if step_length > 0.0 then
     set step_lag to step_lag + delta().
-    while step_lag >= step_length do
+    # At most 8 fixed steps per frame: after a long pause the game slows
+    # down briefly instead of spiralling into ever more steps per frame.
+    let steps be 0.
+    while step_lag >= step_length and steps < 8 do
       step_callback(step_length).
       set step_lag to step_lag - step_length.
+      set steps to steps + 1.
+    end
+    if step_lag >= step_length then
+      set step_lag to 0.0.
     end
   end
   return true.

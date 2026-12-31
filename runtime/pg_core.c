@@ -451,19 +451,21 @@ PG_FN(resource_count) {
   return val_int(n);
 }
 
-PG_FN(platform_name) {
+const char *pg_platform_name(void) {
 #if defined(__ANDROID__)
-  return pg_text_value(vm, "android");
+  return "android";
 #elif defined(__EMSCRIPTEN__)
-  return pg_text_value(vm, "web");
+  return "web";
 #elif defined(_WIN32)
-  return pg_text_value(vm, "windows");
+  return "windows";
 #elif defined(__APPLE__)
-  return pg_text_value(vm, "macos");
+  return "macos";
 #else
-  return pg_text_value(vm, "linux");
+  return "linux";
 #endif
 }
+
+PG_FN(platform_name) { return pg_text_value(vm, pg_platform_name()); }
 
 PG_FN(framework_version) { return pg_text_value(vm, PG_VERSION); }
 

@@ -1,0 +1,69 @@
+# Deterministic input test: scripted input through Input.simulate (the same
+# mechanism tests/runtime_test.pooria uses), asserted frame by frame.
+# Needs a window (Game.open), so run it where a display or Xvfb is available:
+#   pooria-game run tests/input_test.pooria
+
+use Game.
+use Input.
+
+Game.open("Input test", 320, 180).
+Input.bind("jump", "space").
+Input.bind_all("strafe", ["a", "left"]).
+
+let frames_seen be 0.
+let raised be false.
+
+Input.simulate("space", 1.0).
+Input.simulate_mouse(50.0, 60.0).
+
+while Game.running() do
+  set frames_seen to frames_seen + 1.
+  let frame be Game.frame_count().
+  if frame == 0 then
+    assert(Input.pressed("jump"), "the bound action is pressed in the first frame").
+    assert(Input.down("space"), "the physical key is down").
+    assert(Input.value("space") == 1.0, "the simulated value is 1").
+    assert(not Input.released("jump"), "nothing was released yet").
+    assert(not Input.down("strafe"), "an unrelated action stays up").
+    assert(Input.mouse_x() == 50.0 and Input.mouse_y() == 60.0, "simulated mouse position").
+    assert(Input.last_pressed() == "space", "last_pressed reports the simulated key").
+    Input.simulate("space", 0.0).
+  end
+  if frame == 1 then
+    assert(Input.released("jump"), "release is seen the frame after letting go").
+    assert(not Input.pressed("jump"), "a held-then-released key does not press twice").
+    assert(Input.value("space") == 0.0, "the value falls back to 0").
+    Input.simulate("a", 1.0).
+  end
+  if frame == 2 then
+    assert(Input.down("strafe"), "the action bound to 'a' is down").
+    assert(Input.axis("d", "a") == 1.0, "axis of simulated keys").
+    let bound_names be Input.bindings("strafe").
+    assert(len(bound_names) == 2, "two bindings are listed").
+    assert(bound_names[0] == "a" and bound_names[1] == "left", "bindings keep their order").
+    Input.unbind("strafe").
+    assert(not Input.down("strafe"), "an unbound action reads up even while the key is held").
+    assert(Input.is_bound("jump"), "other actions stay bound").
+  end
+  if frame == 3 then
+    assert(Input.down("a"), "the physical key is still simulated down").
+    Input.simulate("a", 0.0).
+    attempt
+      Input.down("no_such_input").
+    rescue e as Error
+      set raised to true.
+    end
+    assert(raised, "an unknown input name raises an error").
+  end
+  if frame == 4 then
+    assert(Input.value("a") == 0.0, "the simulated key is back up").
+  end
+  Game.begin_frame().
+  Game.end_frame().
+  if frames_seen >= 6 then
+    Game.quit().
+  end
+end
+
+assert(frames_seen >= 6, "the loop ran all scripted frames").
+print("input ok").

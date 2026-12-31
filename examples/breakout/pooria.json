@@ -1,0 +1,12 @@
+{
+  "name": "breakout",
+  "version": "1.0.0",
+  "description": "Breakout with Box2D physics, fixed-step simulation and named input actions",
+  "license": "MIT",
+  "main": "main.pooria",
+  "game": {
+    "title": "Breakout",
+    "id": "org.pooriagame.breakout",
+    "orientation": "landscape"
+  }
+}

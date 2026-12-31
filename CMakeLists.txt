@@ -56,15 +56,19 @@ file(GLOB POR_SRC CONFIGURE_DEPENDS "${POR}/src/*.c")
 file(GLOB POR_LIB CONFIGURE_DEPENDS "${POR}/lib/*.pooria")
 file(GLOB PG_MODULES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*.pooria")
 
-# The game modules are embedded next to the standard library, with upstream's own
-# tool, so that `use Game.` works everywhere without files or paths.
+# The game modules are embedded next to the standard library, so that
+# `use Game.` works everywhere without files or paths. The embedder is ours
+# (tools/embed.py): upstream's strips only 4 filename characters, which
+# registers ".pooria" modules under names like "Vec2.po" that the compiler's
+# bare-name lookup ("Vec2") never matches. See THIRD_PARTY_NOTICES.md for
+# the documented local patches to the vendored POORIA sources.
 add_custom_command(
   OUTPUT "${GEN}/stdlib_gen.c"
   COMMAND ${CMAKE_COMMAND} -E remove_directory "${GEN}/lib"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${GEN}/lib"
   COMMAND ${CMAKE_COMMAND} -E copy ${POR_LIB} ${PG_MODULES} "${GEN}/lib"
-  COMMAND Python3::Interpreter "${POR}/tools/embed.py" "${GEN}/lib" "${GEN}/stdlib_gen.c"
-  DEPENDS ${POR_LIB} ${PG_MODULES} "${POR}/tools/embed.py"
+  COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py" "${GEN}/lib" "${GEN}/stdlib_gen.c"
+  DEPENDS ${POR_LIB} ${PG_MODULES} "${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py"
   COMMENT "Embedding the POORIA modules" VERBATIM)
 
 add_library(pooria STATIC ${POR_SRC} "${GEN}/stdlib_gen.c")
@@ -98,7 +102,7 @@ if(PG_PLATFORM STREQUAL "DESKTOP_GLFW")
   elseif(APPLE)
     set_source_files_properties("${RAY}/rglfw.c" PROPERTIES COMPILE_OPTIONS "-x;objective-c")
     target_sources(raylib PRIVATE "${RAY}/rglfw.c")
-    target_link_libraries(raylib PUBLIC "-framework Cocoa" "-framework IOKit" "-framework CoreFoundation"
+    target_link_libraries(raylib PUBLIC "-framework Cocoa" "-framework IOKit" "-framework CoreFoundation" "-framework QuartzCore"
                           "-framework CoreVideo" "-framework OpenGL" "-framework CoreAudio" "-framework AudioToolbox")
   elseif(WIN32)
     target_sources(raylib PRIVATE "${RAY}/rglfw.c")
@@ -142,6 +146,10 @@ target_link_libraries(pg_runtime PUBLIC pooria raylib box2d)
 # ---- the pooria-game tool ---------------------------------------------------------------
 add_executable(pooria-game cli/main.c)
 target_link_libraries(pooria-game PRIVATE pg_runtime)
+target_compile_definitions(pooria-game PRIVATE PG_GRAPHICS_NAME="${PG_GRAPHICS}")
+if(PG_NULL_WINDOW)
+  target_compile_definitions(pooria-game PRIVATE PG_NULL_WINDOW_BUILD=1)
+endif()
 target_compile_options(pooria-game PRIVATE -Wall -Wextra)
 if(WIN32)
   # the compiler's nesting limits are tuned for a deep stack (see upstream Makefile)
