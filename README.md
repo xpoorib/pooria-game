@@ -203,7 +203,7 @@ Automation environment variables (honoured by the runtime):
 | `POORIA_GAME_SCREENSHOT` | Save a screenshot to this path when quitting |
 | `POORIA_GAME_INPUT` | Scripted input: `frame:name:value,frame:mouse:x:y,frame:touch:id:x:y,frame:lift:id` |
 
-CI (`.github/workflows/ci.yml`) verifies the vendored sources are unmodified, builds with `PG_WERROR=ON`, runs all five test suites (the windowed ones under Xvfb on Linux), and smoke-runs Pong for 120 frames on Linux, Windows and macOS plus a scripted-input Breakout run on Linux.
+CI (`.github/workflows/ci.yml`) verifies the vendored sources are unmodified, builds with `PG_WERROR=ON`, runs all five test suites on Linux (the windowed ones under Xvfb, plus Pong and scripted-input Breakout smoke runs) and the two headless suites on Windows and macOS. Windowed runs on the Windows/macOS runners are not exercised (no usable GL there) — see [`docs/limitations.md`](docs/limitations.md).
 
 ### Build options
 
