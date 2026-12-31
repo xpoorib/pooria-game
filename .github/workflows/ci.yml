@@ -69,11 +69,21 @@ jobs:
           tools/ci.sh physics build/pooria-game.exe run tests/physics_test.pooria
       - name: Pong runs (Mesa software rendering)
         run: |
-          mkdir run && cp build/pooria-game.exe /ucrt64/bin/opengl32.dll run/
-          for dll in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
-            if [ -f "/ucrt64/bin/$dll" ]; then cp "/ucrt64/bin/$dll" run/; fi
+          mkdir -p run
+          cp build/pooria-game.exe run/
+          dll=$(find /ucrt64 -name opengl32.dll 2>/dev/null | head -n 1)
+          echo "opengl32.dll: ${dll:-not found}"
+          if [ -n "$dll" ]; then cp "$dll" run/; fi
+          for d in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll libglapi.dll; do
+            if [ -f "/ucrt64/bin/$d" ]; then cp "/ucrt64/bin/$d" run/; fi
           done
-          tools/ci.sh pong run/pooria-game.exe run examples/pong/main.pooria
+          ls run/
+          ./run/pooria-game.exe run examples/pong/main.pooria > pong.log 2>&1; rc=$?
+          echo "pong exit: $rc"; tail -n 15 pong.log
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=pong failed (exit $rc)::dll=${dll:-missing}; run/: $(ls run | tr '\n' ' '); last output: $(tail -n 3 pong.log | tr '\n' '|')"
+            exit "$rc"
+          fi
         env: { POORIA_GAME_FRAMES: "120" }
 
   macos:

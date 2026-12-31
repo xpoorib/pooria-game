@@ -102,7 +102,7 @@ if(PG_PLATFORM STREQUAL "DESKTOP_GLFW")
   elseif(APPLE)
     set_source_files_properties("${RAY}/rglfw.c" PROPERTIES COMPILE_OPTIONS "-x;objective-c")
     target_sources(raylib PRIVATE "${RAY}/rglfw.c")
-    target_link_libraries(raylib PUBLIC "-framework Cocoa" "-framework IOKit" "-framework CoreFoundation"
+    target_link_libraries(raylib PUBLIC "-framework Cocoa" "-framework IOKit" "-framework CoreFoundation" "-framework QuartzCore"
                           "-framework CoreVideo" "-framework OpenGL" "-framework CoreAudio" "-framework AudioToolbox")
   elseif(WIN32)
     target_sources(raylib PRIVATE "${RAY}/rglfw.c")
