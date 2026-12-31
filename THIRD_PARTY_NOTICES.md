@@ -14,3 +14,36 @@
 
 The subset font embedded in `runtime/fonts/` is derived from Vazirmatn and is
 distributed under the SIL Open Font License 1.1; see `runtime/fonts/OFL.txt`.
+
+## Local patches to vendored sources
+
+`third_party/manifest.json` records the hashes below, so `--check` verifies
+the patched trees as committed. Upstream tarballs are the pinned commits in
+the table above.
+
+### pooria-language (`b52ee819d0db`) — the `.pooria` rename
+
+This repository renamed the language's file format from `.por` to `.pooria`.
+Upstream has not made that rename, so the vendored copy carries it as a
+patch:
+
+- `lib/*.por` → `lib/*.pooria` (contents unchanged).
+- `src/cli.c`, `src/cmd_test.c`, `src/cmd_test.h`, `src/compile.c`,
+  `src/fmt.c`: extension literals, help text and the `.pooria` import
+  fallback updated to match.
+- `tools/embed.py`: the name strip corrected from `fn[:-4]` to `fn[:-7]`
+  (the rename left modules registered as e.g. `"Vec2.po"`, which the
+  compiler's bare-name lookup never matches — no embedded module could be
+  imported). `CMakeLists.txt` builds with this repository's own
+  `tools/embed.py` instead, which produces the same output.
+- Corrections found while auditing the rename: `src/compile.c` allocated
+  `strlen(path) + 5` bytes for a `".pooria"` suffix (needs `+ 8`; heap
+  overflow on extensionless path imports), and `src/fmt.c` compared only the
+  last 4 filename characters against `".pooria"`, so `por fmt <dir>` found
+  no files.
+
+### raylib / ENet — no patches
+
+Restored byte-for-byte to the pinned commits during the same audit (the
+rename script had also rewritten stray `por` substrings there, e.g. ENet's
+`address.port` field and a miniaudio CoreAudio property name).

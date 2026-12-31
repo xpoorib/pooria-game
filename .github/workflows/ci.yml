@@ -32,6 +32,19 @@ jobs:
         run: tools/ci.sh pong xvfb-run -a -s "-screen 0 1280x720x24" build/pooria-game run examples/pong/main.pooria
         env: { POORIA_GAME_FRAMES: "120" }
 
+      - name: Test suites (headless logic)
+        run: |
+          tools/ci.sh modules build/pooria-game run tests/modules_test.pooria
+          tools/ci.sh physics build/pooria-game run tests/physics_test.pooria
+      - name: Test suites (windowed)
+        run: |
+          tools/ci.sh input xvfb-run -a -s "-screen 0 1280x720x24" build/pooria-game run tests/input_test.pooria
+          tools/ci.sh runtime xvfb-run -a -s "-screen 0 1280x720x24" build/pooria-game run tests/runtime_test.pooria
+          tools/ci.sh loop env POORIA_GAME_FRAMES=60 POORIA_GAME_FIXED_DT=0.016666666666666666 xvfb-run -a -s "-screen 0 1280x720x24" build/pooria-game run tests/loop_test.pooria
+      - name: Breakout runs (scripted input)
+        run: tools/ci.sh breakout xvfb-run -a -s "-screen 0 1280x720x24" build/pooria-game run examples/breakout/main.pooria
+        env: { POORIA_GAME_FRAMES: "180", POORIA_GAME_INPUT: "5:space:1,6:space:0,30:space:1,31:space:0,120:space:1,121:space:0" }
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -50,6 +63,10 @@ jobs:
         run: |
           tools/ci.sh configure cmake -S . -B build -G Ninja -DPG_WERROR=ON
           tools/ci.sh build ninja -C build
+      - name: Test suites (headless logic)
+        run: |
+          tools/ci.sh modules build/pooria-game.exe run tests/modules_test.pooria
+          tools/ci.sh physics build/pooria-game.exe run tests/physics_test.pooria
       - name: Pong runs (Mesa software rendering)
         run: |
           mkdir run && cp build/pooria-game.exe /ucrt64/bin/opengl32.dll run/
@@ -68,6 +85,10 @@ jobs:
           command -v ninja || brew install ninja
           tools/ci.sh configure cmake -S . -B build -G Ninja -DPG_WERROR=ON
           tools/ci.sh build ninja -C build
+      - name: Test suites (headless logic)
+        run: |
+          tools/ci.sh modules build/pooria-game run tests/modules_test.pooria
+          tools/ci.sh physics build/pooria-game run tests/physics_test.pooria
       - name: Pong runs
         run: tools/ci.sh pong build/pooria-game run examples/pong/main.pooria
         env: { POORIA_GAME_FRAMES: "120" }

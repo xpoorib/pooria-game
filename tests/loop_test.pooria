@@ -1,0 +1,39 @@
+# Deterministic game-loop test. It needs a fixed frame delta and a frame
+# limit from the environment, exactly as CI provides them:
+#   POORIA_GAME_FRAMES=60 POORIA_GAME_FIXED_DT=0.016666666666666666 \
+#     pooria-game run tests/loop_test.pooria
+# Without those variables the safety quit below stops the loop and the
+# assertions fail instead of hanging forever.
+
+use Game.
+use Math.
+
+Game.open("Loop test", 320, 180).
+
+let steps be 0.
+let frames_seen be 0.
+
+function on_step(seconds as Num) as Void
+  set steps to steps + 1.
+  assert(Math.abs(seconds - 1.0 / 60.0) < 0.000001, "fixed steps are exactly 1/60 s").
+end
+
+Game.fixed(60, on_step).
+
+while Game.running() do
+  set frames_seen to frames_seen + 1.
+  assert(Math.abs(Game.delta() - 1.0 / 60.0) < 0.000001, "the frame delta is the fixed one").
+  let blend_value be Game.blend().
+  assert(blend_value >= 0.0 and blend_value < 1.0, "blend stays inside one step").
+  assert(Game.frame_count() == frames_seen - 1, "the frame counter advances once per frame").
+  Game.begin_frame().
+  Game.end_frame().
+  if frames_seen > 600 then
+    Game.quit().
+  end
+end
+
+assert(frames_seen == 60, "the frame limit stopped the loop after 60 frames").
+assert(steps == 60, "exactly one fixed step ran per frame at matching rates").
+assert(Math.abs(Game.time() - 1.0) < 0.01, "60 frames of 1/60 s make one second of game time").
+print("loop ok").

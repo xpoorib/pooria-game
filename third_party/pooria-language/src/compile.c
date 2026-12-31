@@ -310,7 +310,7 @@ static ModuleInfo *use_hook(void *ud, const char *name, const char *path,
     base = base ? base + 1 : path;
     if (!file_text && !strchr(base, '.')) {
       /* try adding .pooria */
-      char *cand2 = por_alloc(strlen(cand) + 5);
+      char *cand2 = por_alloc(strlen(cand) + 8); /* ".pooria" + NUL */
       sprintf(cand2, "%s.pooria", cand);
       file_text = read_file_or_null(cand2, &src_name);
       if (file_text) { free(cand); cand = cand2; }

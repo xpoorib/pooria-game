@@ -49,10 +49,12 @@ This produces `build/pooria-game` (`build/pooria-game.exe` on Windows).
 ```sh
 ./build/pooria-game run examples/pong/main.pooria
 ./build/pooria-game run examples/physics/main.pooria
+./build/pooria-game run examples/breakout/main.pooria
 ```
 
 - **Pong** — 1 or 2 players. Left paddle: `W`/`S`, left stick or touch on the left half. Right paddle: `↑`/`↓`, a second gamepad, or touch on the right half. Press `1` or `2` to start.
 - **Physics sandbox** — click/tap to drop the selected shape, `B` for a box, `C` for a ball, `P` to pause, `R` to reset. The on-screen buttons do the same things.
+- **Breakout** — a complete little game on the physics engine: a Box2D ball and paddle in a 120 Hz fixed step, contact events breaking bricks, lives/levels/score, generated sound tones and menu/game-over flow. Move with arrows/`A`/`D`, mouse or touch; Space launches.
 
 ## Writing a game
 
@@ -168,20 +170,24 @@ Asset paths are resolved relative to the folder of the entry `.pooria` file pass
 | --- | --- |
 | [`examples/pong/`](examples/pong/) | Game loop, input actions, sound tones, scoring/menu states — 1–2 players, keyboard/gamepad/touch |
 | [`examples/physics/`](examples/physics/) | Box2D world, fixed-step physics, screen conversion, UI buttons |
+| [`examples/breakout/`](examples/breakout/) | Playable Breakout: fixed-step Box2D ball/paddle, contact-event brick breaking, input actions, sound tones, HUD and states |
 
 Each example has a `pooria.json` manifest (name, main file and game metadata).
 
 ## Tests and headless runs
 
-Three self-contained suites live in [`tests/`](tests/):
+Five self-contained suites live in [`tests/`](tests/):
 
 ```sh
-./build/pooria-game run tests/physics_test.pooria
-./build/pooria-game run tests/modules_test.pooria
-./build/pooria-game run tests/runtime_test.pooria
+./build/pooria-game run tests/physics_test.pooria    # Box2D logic — no window needed
+./build/pooria-game run tests/modules_test.pooria    # Vec2/Rect/Camera/... — no window needed
+./build/pooria-game run tests/runtime_test.pooria    # drawing + pixel read-back — needs a display or Xvfb
+./build/pooria-game run tests/input_test.pooria      # simulated input, frame by frame — needs a display or Xvfb
+POORIA_GAME_FRAMES=60 POORIA_GAME_FIXED_DT=0.016666666666666666 \
+  ./build/pooria-game run tests/loop_test.pooria     # fixed-step determinism — needs a display or Xvfb
 ```
 
-Each prints `<name> ok` on success and raises an assertion error otherwise. For CI/headless rendering you can configure the null-window EGL build:
+Each prints `<name> ok` on success and raises an assertion error otherwise. See [`docs/testing.md`](docs/testing.md) for how the automation variables make runs deterministic, and [`docs/limitations.md`](docs/limitations.md) for what the engine deliberately does not do yet (no 3D or networking APIs — Box3D/ENet are vendored but not compiled). `Input` names are listed in [`docs/input.md`](docs/input.md). `pooria-game doctor` prints the build/platform facts. For CI/headless rendering you can configure the null-window EGL build:
 
 ```sh
 cmake -S . -B build -G Ninja -DPG_NULL_WINDOW=ON -DPG_GRAPHICS=ES3
@@ -197,7 +203,7 @@ Automation environment variables (honoured by the runtime):
 | `POORIA_GAME_SCREENSHOT` | Save a screenshot to this path when quitting |
 | `POORIA_GAME_INPUT` | Scripted input: `frame:name:value,frame:mouse:x:y,frame:touch:id:x:y,frame:lift:id` |
 
-CI (`.github/workflows/ci.yml`) verifies the vendored sources are unmodified, builds with `PG_WERROR=ON`, and smoke-runs Pong for 120 frames on Linux (Xvfb + Mesa), Windows (MSYS2 UCRT64 + Mesa) and macOS.
+CI (`.github/workflows/ci.yml`) verifies the vendored sources are unmodified, builds with `PG_WERROR=ON`, runs all five test suites (the windowed ones under Xvfb on Linux), and smoke-runs Pong for 120 frames on Linux, Windows and macOS plus a scripted-input Breakout run on Linux.
 
 ### Build options
 
@@ -214,8 +220,9 @@ CI (`.github/workflows/ci.yml`) verifies the vendored sources are unmodified, bu
 cli/         command-line entry point (wraps the upstream POORIA CLI)
 runtime/     native game layer: window/game, input, drawing, text, audio, physics
 modules/     POORIA framework modules (embedded into the executable)
-examples/    Pong and the physics sandbox
-tests/       physics / modules / runtime test suites
+examples/    Pong, the physics sandbox and Breakout
+docs/        input names, testing/automation, limitations
+tests/       modules / physics / runtime / input / loop test suites
 tools/       vendoring checks, module embedding helpers, Arabic shaping tables
 third_party/ pinned, unmodified upstream sources (see below)
 ```

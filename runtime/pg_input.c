@@ -116,15 +116,18 @@ static void insert(const char *key, int val) {
   table[i].val = val;
 }
 
+static bool table_ready;
+
 static void rebuild_table(void) {
   memset(table, 0, sizeof table);
   for (int i = 0; i < N_NAMES; i++) insert(names[i].name, i + 1);
   for (int i = 0; i < S.n_actions; i++) insert(S.actions[i].name, -(i + 1)); /* actions win */
+  table_ready = true;
 }
 
 static int need_name(VM *vm, const char *s) {
   if (vm->has_error) return 0;
-  if (!table[hash_of("a") & 1023].key) rebuild_table();
+  if (!table_ready) rebuild_table();
   int v = lookup(s);
   if (!v) pg_fail(vm, "input", "unknown input '%s': bind it with Input.bind(\"%s\", \"space\") or use a name from docs/input.md", s, s);
   return v;

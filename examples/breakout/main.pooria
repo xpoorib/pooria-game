@@ -1,0 +1,386 @@
+# Breakout: bounce the ball with a paddle and break every brick.
+#
+# Everything here is real engine functionality:
+#   - a Box2D world simulated in a fixed step (Game.fixed at 120 Hz),
+#     with contact events driving brick breaks and bounces,
+#   - named input actions for keyboard, mouse, touch and game pads,
+#   - generated sound tones, HUD text and menu/game-over states.
+#
+#   move        Left / Right or A / D, mouse, or a finger
+#   launch      Space, Enter, a click or a tap
+#   restart     R          back to menu   Escape
+
+use Game.
+use Draw.
+use Color.
+use Input.
+use Sound.
+use Physics.
+use Random.
+use Math.
+use Collections.
+use Conversion.
+
+fix WIDTH be 800.0.
+fix HEIGHT be 450.0.
+fix SCALE be 50.0.
+fix WORLD_W be 16.0.
+fix PADDLE_W be 2.4.
+fix PADDLE_H be 0.3.
+fix PADDLE_Y be 0.6.
+fix PADDLE_SPEED be 14.0.
+fix BALL_R be 0.16.
+fix COLS be 8.
+
+type Brick {
+  body as Body,
+  shape as Shape,
+  color as Int,
+  points as Int,
+  alive as Bool
+}
+
+let world be Physics.earth().
+let ball be Physics.body(world, 8.0, 2.0, "dynamic").
+let paddle be Physics.body(world, 8.0, PADDLE_Y, "kinematic").
+let bricks as List[Brick] be [].
+let ball_shape be Shape { id: 0 }.
+let paddle_shape be Shape { id: 0 }.
+let score be 0.
+let lives be 3.
+let level be 1.
+let state be "menu".
+
+Game.open("Breakout", WIDTH, HEIGHT).
+fix bounce_sound be Sound.tone("square", 300, 300, 0.04).
+fix paddle_sound be Sound.tone("square", 500, 720, 0.06).
+fix break_sound be Sound.tone("saw", 800, 200, 0.12).
+fix launch_sound be Sound.tone("triangle", 300, 620, 0.15).
+fix lose_sound be Sound.tone("sine", 400, 80, 0.4).
+fix win_sound be Sound.tone("triangle", 600, 1200, 0.3).
+
+# Walls on the left, right and top. The bottom stays open: drop the ball
+# there and you lose a life.
+let wall_left be Physics.body(world, -0.5, 4.5, "static").
+Physics.add_box_with(wall_left, 1.0, 11.0, 1.0, 0.0, 1.0).
+let wall_right be Physics.body(world, 16.5, 4.5, "static").
+Physics.add_box_with(wall_right, 1.0, 11.0, 1.0, 0.0, 1.0).
+let wall_top be Physics.body(world, 8.0, 9.5, "static").
+Physics.add_box_with(wall_top, 18.0, 1.0, 1.0, 0.0, 1.0).
+
+set paddle_shape to Physics.add_box_with(paddle, PADDLE_W, PADDLE_H, 1.0, 0.0, 1.0).
+Physics.set_fixed_rotation(paddle, true).
+set ball_shape to Physics.add_circle_with(ball, BALL_R, 1.0, 0.0, 1.0).
+Physics.set_gravity_scale(ball, 0.0).
+Physics.set_bullet(ball, true).
+
+Input.bind_all("move_left", ["left", "a", "stick_left", "pad_left"]).
+Input.bind_all("move_right", ["right", "d", "stick_right", "pad_right"]).
+Input.bind_all("launch", ["space", "enter", "mouse_left", "pad_a", "touch"]).
+Input.bind_all("restart", ["r", "pad_y"]).
+Input.bind_all("back", ["escape", "p", "pad_select", "back"]).
+
+# Ball speed grows a little with every level.
+function ball_speed() as Num
+  let speed be 5.5 + Conversion.expect_num(level - 1) * 0.7.
+  if speed > 9.0 then
+    return 9.0.
+  end
+  return speed.
+end
+
+# Keeps the ball at the level speed and never flying sideways.
+function keep_speed() as Void
+  let vx be Physics.velocity_x(ball).
+  let vy be Physics.velocity_y(ball).
+  let target be ball_speed().
+  let min_vy be target * 0.22.
+  if vy > -min_vy and vy < min_vy then
+    if vy < 0.0 then
+      set vy to -min_vy.
+    else
+      set vy to min_vy.
+    end
+    let rest be Math.sqrt(target * target - vy * vy).
+    if vx < 0.0 then
+      set vx to -rest.
+    else
+      set vx to rest.
+    end
+  else
+    let current be Math.sqrt(vx * vx + vy * vy).
+    if current > 0.01 then
+      set vx to vx * target / current.
+      set vy to vy * target / current.
+    end
+  end
+  Physics.set_velocity(ball, vx, vy).
+end
+
+function reset_ball() as Void
+  Physics.set_velocity(ball, 0.0, 0.0).
+  Physics.move_to(ball, Physics.x(paddle), PADDLE_Y + 0.45, 0.0).
+end
+
+function launch() as Void
+  let angle be Random.num(-0.55, 0.55).
+  let speed be ball_speed().
+  Physics.set_velocity(ball, speed * Math.sin(angle), speed * Math.cos(angle)).
+  Sound.play(launch_sound).
+  set state to "play".
+end
+
+function build_level() as Void
+  for brick in bricks do
+    if brick.alive then
+      Physics.destroy_body(brick.body).
+    end
+  end
+  set bricks to [].
+  let rows be 2 + level.
+  if rows > 6 then
+    set rows to 6.
+  end
+  let palette as List[Int] be [Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN, Color.TEAL, Color.BLUE].
+  let brick_w be 1.7.
+  let gap_x be 0.12.
+  let total be Conversion.expect_num(COLS) * brick_w + Conversion.expect_num(COLS - 1) * gap_x.
+  let x0 be (WORLD_W - total) / 2.0 + brick_w / 2.0.
+  for row from 0 to rows - 1 do
+    for col from 0 to COLS - 1 do
+      let cx be x0 + Conversion.expect_num(col) * (brick_w + gap_x).
+      let cy be 8.3 - Conversion.expect_num(row) * 0.7.
+      let body be Physics.body(world, cx, cy, "static").
+      let shape be Physics.add_box(body, brick_w, 0.5).
+      let brick be Brick { body: body, shape: shape, color: palette[row], points: 10 + (rows - 1 - row) * 10, alive: true }.
+      Collections.push(bricks, brick).
+    end
+  end
+end
+
+function start_game() as Void
+  set score to 0.
+  set lives to 3.
+  set level to 1.
+  build_level().
+  reset_ball().
+  set state to "serve".
+end
+
+function next_level() as Void
+  set level to level + 1.
+  Sound.play(win_sound).
+  build_level().
+  reset_ball().
+  set state to "serve".
+end
+
+function lose_ball() as Void
+  set lives to lives - 1.
+  Sound.play(lose_sound).
+  if lives <= 0 then
+    set state to "over".
+  else
+    reset_ball().
+    set state to "serve".
+  end
+end
+
+function sweep_broken() as Void
+  let kept as List[Brick] be [].
+  for brick in bricks do
+    if brick.alive then
+      Collections.push(kept, brick).
+    end
+  end
+  set bricks to kept.
+end
+
+function alive_count() as Int
+  let count be 0.
+  for brick in bricks do
+    if brick.alive then
+      set count to count + 1.
+    end
+  end
+  return count.
+end
+
+function break_brick(shape as Shape) as Bool
+  for brick in bricks do
+    if brick.alive and brick.shape.id == shape.id then
+      set brick.alive to false.
+      Physics.destroy_body(brick.body).
+      set score to score + brick.points.
+      return true.
+    end
+  end
+  return false.
+end
+
+# The paddle steers the ball: where it lands decides the angle.
+function paddle_bounce() as Void
+  let offset be Math.clamp((Physics.x(ball) - Physics.x(paddle)) / (PADDLE_W / 2.0), -1.0, 1.0).
+  let angle be offset * 1.15.
+  let speed be ball_speed().
+  Physics.set_velocity(ball, speed * Math.sin(angle), speed * Math.cos(angle)).
+end
+
+function is_ball(shape as Shape) as Bool
+  return shape.id == ball_shape.id.
+end
+
+function is_paddle(shape as Shape) as Bool
+  return shape.id == paddle_shape.id.
+end
+
+# Runs 120 times per second, whatever the frame rate is.
+function step(dt as Num) as Void
+  if state == "serve" then
+    Physics.move_to(ball, Physics.x(paddle), PADDLE_Y + 0.45, 0.0).
+    Physics.set_velocity(ball, 0.0, 0.0).
+  end
+  let px be Physics.x(paddle).
+  if px < PADDLE_W / 2.0 then
+    Physics.move_to(paddle, PADDLE_W / 2.0, PADDLE_Y, 0.0).
+  else if px > WORLD_W - PADDLE_W / 2.0 then
+    Physics.move_to(paddle, WORLD_W - PADDLE_W / 2.0, PADDLE_Y, 0.0).
+  end
+  Physics.step(world, dt).
+  if state != "play" then
+    return.
+  end
+  let bounced be false.
+  for pair in Physics.hit_contacts(world) do
+    if is_ball(pair.a) or is_ball(pair.b) then
+      let other be pair.a.
+      if is_ball(pair.a) then
+        set other to pair.b.
+      end
+      if break_brick(other) then
+        Sound.play(break_sound).
+        keep_speed().
+      else if is_paddle(other) then
+        paddle_bounce().
+        Sound.play(paddle_sound).
+        set bounced to true.
+      else if not bounced then
+        Sound.play(bounce_sound).
+        keep_speed().
+        set bounced to true.
+      end
+    end
+  end
+  sweep_broken().
+  if Physics.y(ball) < -0.5 then
+    lose_ball().
+    return.
+  end
+  if alive_count() == 0 then
+    next_level().
+  end
+end
+
+# Paddle velocity that chases a screen x position.
+function follow_paddle(screen_x as Num) as Num
+  let target be screen_x / SCALE.
+  return Math.clamp((target - Physics.x(paddle)) * 30.0, -24.0, 24.0).
+end
+
+function update(dt as Num) as Void
+  if state == "menu" then
+    Physics.set_velocity(paddle, 0.0, 0.0).
+    Physics.set_velocity(ball, 0.0, 0.0).
+    if Input.pressed("launch") then
+      start_game().
+    end
+    if Input.pressed("back") then
+      Game.quit().
+    end
+    return.
+  end
+  if state == "over" then
+    Physics.set_velocity(paddle, 0.0, 0.0).
+    Physics.set_velocity(ball, 0.0, 0.0).
+    if Input.pressed("launch") then
+      start_game().
+    else if Input.pressed("back") then
+      set state to "menu".
+    end
+    return.
+  end
+  if Input.pressed("back") then
+    set state to "menu".
+    return.
+  end
+  if Input.pressed("restart") then
+    start_game().
+    return.
+  end
+  let vx be Input.axis("move_left", "move_right") * PADDLE_SPEED.
+  if Input.touch_count() > 0 then
+    set vx to follow_paddle(Input.touch_x(0)).
+  else if Input.mouse_dx() != 0.0 then
+    set vx to follow_paddle(Input.mouse_x()).
+  end
+  Physics.set_velocity(paddle, vx, 0.0).
+  if state == "serve" then
+    Physics.move_to(ball, Physics.x(paddle), PADDLE_Y + 0.45, 0.0).
+    if Input.pressed("launch") then
+      launch().
+    end
+  end
+end
+
+function draw_brick(brick as Brick) as Void
+  let cx be Physics.screen_x(brick.body, SCALE, 0.0).
+  let cy be Physics.screen_y(brick.body, SCALE, HEIGHT).
+  Draw.rect_round(cx - 42.5, cy - 12.5, 85.0, 25.0, 4, brick.color).
+end
+
+function draw() as Void
+  Draw.clear(0x0E1226FF).
+  Draw.rect(0, 0, 5, HEIGHT, Color.DARK_GRAY).
+  Draw.rect(WIDTH - 5.0, 0, 5, HEIGHT, Color.DARK_GRAY).
+  Draw.rect(0, 0, WIDTH, 5, Color.DARK_GRAY).
+  for brick in bricks do
+    if brick.alive then
+      draw_brick(brick).
+    end
+  end
+  let paddle_x be Physics.screen_x(paddle, SCALE, 0.0).
+  let paddle_y be Physics.screen_y(paddle, SCALE, HEIGHT).
+  Draw.rect_round(paddle_x - PADDLE_W * SCALE / 2.0, paddle_y - PADDLE_H * SCALE / 2.0, PADDLE_W * SCALE, PADDLE_H * SCALE, 7, Color.TEAL).
+  let ball_x be Physics.screen_x(ball, SCALE, 0.0).
+  let ball_y be Physics.screen_y(ball, SCALE, HEIGHT).
+  Draw.circle(ball_x, ball_y, BALL_R * SCALE, Color.WHITE).
+
+  if state == "menu" then
+    Draw.text_center("BREAKOUT", WIDTH / 2.0, 120, 84, Color.WHITE).
+    Draw.text_center("Bounce the ball. Break every brick.", WIDTH / 2.0, 210, 24, Color.LIGHT_GRAY).
+    Draw.text_center("Move: arrows, A/D, mouse or touch", WIDTH / 2.0, 290, 20, Color.GRAY).
+    Draw.text_center("Launch: Space, Enter, click or tap", WIDTH / 2.0, 318, 20, Color.GRAY).
+    Draw.text_center("Press Space or tap to start", WIDTH / 2.0, 380, 26, Color.YELLOW).
+    return.
+  end
+
+  Draw.text("Score " + to_text(score), 14, 418, 22, Color.WHITE).
+  Draw.text_center("Level " + to_text(level), WIDTH / 2.0, 418, 22, Color.LIGHT_GRAY).
+  if lives > 0 then
+    for i from 0 to lives - 1 do
+      Draw.circle(WIDTH - 16.0 - Conversion.expect_num(i * 26), 428, 8, Color.YELLOW).
+    end
+  end
+  if state == "serve" then
+    Draw.text_center("Space or tap to launch", WIDTH / 2.0, 300, 24, Color.fade(Color.WHITE, 0.85)).
+  end
+  if state == "over" then
+    Draw.rect(140, 130, 520, 180, Color.fade(Color.BLACK, 0.65)).
+    Draw.text_center("GAME OVER", WIDTH / 2.0, 165, 54, Color.RED).
+    Draw.text_center("Score " + to_text(score) + "   Level " + to_text(level), WIDTH / 2.0, 240, 26, Color.WHITE).
+    Draw.text_center("Press Space or tap to play again", WIDTH / 2.0, 278, 20, Color.LIGHT_GRAY).
+  end
+end
+
+Game.fixed(120, step).
+Game.run(update, draw).
