@@ -28,7 +28,7 @@ the truth.
 | --- | --- |
 | Linux (desktop, GLFW) | Builds and is smoke-tested in CI (Xvfb + Mesa). |
 | Windows (MSYS2 UCRT64/MinGW) | Builds and is smoke-tested in CI (Mesa software OpenGL). MSVC is not supported. |
-| macOS (desktop, GLFW) | Builds and is smoke-tested in CI. |
+| macOS (desktop, GLFW) | Builds in CI and runs the headless suites there; a windowed smoke run is not possible on the CI runner (no display/GPU session for NSGL), so windowed coverage comes from Linux (Xvfb) and Windows (Mesa). |
 | Web (Emscripten) | Build branch and browser frame loop exist in CMake/runtime; not exercised by CI. |
 | Android | Build branch and asset loading exist; not exercised by CI. |
 

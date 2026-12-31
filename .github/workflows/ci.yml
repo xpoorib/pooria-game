@@ -74,14 +74,17 @@ jobs:
           dll=$(find /ucrt64 -name opengl32.dll 2>/dev/null | head -n 1)
           echo "opengl32.dll: ${dll:-not found}"
           if [ -n "$dll" ]; then cp "$dll" run/; fi
-          for d in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll libglapi.dll; do
+          for d in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
             if [ -f "/ucrt64/bin/$d" ]; then cp "/ucrt64/bin/$d" run/; fi
           done
+          glapi=$(find /ucrt64 -name libglapi.dll 2>/dev/null | head -n 1)
+          if [ -n "$glapi" ]; then cp "$glapi" run/; fi
           ls run/
-          ./run/pooria-game.exe run examples/pong/main.pooria > pong.log 2>&1; rc=$?
+          rc=0
+          ./run/pooria-game.exe run examples/pong/main.pooria > pong.log 2>&1 || rc=$?
           echo "pong exit: $rc"; tail -n 15 pong.log
           if [ "$rc" -ne 0 ]; then
-            echo "::error title=pong failed (exit $rc)::dll=${dll:-missing}; run/: $(ls run | tr '\n' ' '); last output: $(tail -n 3 pong.log | tr '\n' '|')"
+            echo "::error title=pong failed (exit $rc)::dll=${dll:-missing} glapi=${glapi:-missing}; run/: $(ls run | tr '\n' ' '); last output: $(tail -n 3 pong.log | tr '\n' '|')"
             exit "$rc"
           fi
         env: { POORIA_GAME_FRAMES: "120" }
@@ -99,6 +102,6 @@ jobs:
         run: |
           tools/ci.sh modules build/pooria-game run tests/modules_test.pooria
           tools/ci.sh physics build/pooria-game run tests/physics_test.pooria
-      - name: Pong runs
-        run: tools/ci.sh pong build/pooria-game run examples/pong/main.pooria
-        env: { POORIA_GAME_FRAMES: "120" }
+      # No windowed smoke run on macOS: the runner has no display/GPU session,
+      # so GLFW cannot create an NSGL context there (windowed coverage runs
+      # on Linux under Xvfb and on Windows with Mesa). See docs/limitations.md.
